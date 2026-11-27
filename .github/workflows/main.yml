@@ -6,18 +6,42 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-      - name: Find project folder
+
+      - name: Locate project
         id: find
-        shell: bash
         run: |
-          dir=$(dirname "$(find . -name package.json -not -path '*/node_modules/*' | head -n 1)")
+          pkg=$(find . -name package.json -not -path '*/node_modules/*' | head -n 1)
+          if [ -z "$pkg" ]; then
+            echo "ERROR: package.json not found in the repo. Files present:"
+            find . -maxdepth 3 -not -path './.git/*' | head -60
+            exit 1
+          fi
+          dir=$(dirname "$pkg")
           echo "Project folder: $dir"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install
+
+      - name: Install dependencies
         working-directory: ${{ steps.find.outputs.dir }}
-        run: npm
+        run: |
+          npm install
+
+      - name: Build installer
+        working-directory: ${{ steps.find.outputs.dir }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npm run dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wordlight-Setup
+          path: ${{ steps.find.outputs.dir }}/dist/*.exe
