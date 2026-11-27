@@ -1,0 +1,23 @@
+name: Build Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find project folder
+        id: find
+        shell: bash
+        run: |
+          dir=$(dirname "$(find . -name package.json -not -path '*/node_modules/*' | head -n 1)")
+          echo "Project folder: $dir"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install
+        working-directory: ${{ steps.find.outputs.dir }}
+        run: npm
